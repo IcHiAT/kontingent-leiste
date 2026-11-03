@@ -7,9 +7,8 @@ import type { Limit } from '../types'
 const CACHE_TTL_MS = 60 * 60 * 1000
 const SEGMENTS = 5
 const BAR_WIDTH = 12
-// Groesse der Desktop-Karte (1 = CARD_W x CARD_H px).
+// Groesse der Desktop-Karte (1 = Breite x CARD_H px; die Breite folgt dem Text).
 const SCALE = 0.75
-const CARD_W = 740
 // Sichtbarer Streifen um die Mittellinie y=22: oben und unten kein Leerraum.
 const CARD_H = 20
 
@@ -56,38 +55,44 @@ type View = {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
-// Die Karte fuer Desktop: eine Grafik wie die Leiste im Video, hell und dunkel.
+// Geschaetzte Breite bei 15px system-ui: Positionen folgen dem Text, damit nichts ueberlappt.
+const textWidth = (s: string, bold = false) =>
+  [...s].reduce((w, c) => w + (c === ' ' ? 4.2 : /[0-9]/.test(c) ? 8.6 : /[A-ZÄÖÜ%]/.test(c) ? 10 : /[il.:·|]/.test(c) ? 4 : 7.6), 0) * (bold ? 1.06 : 1)
+
+// Die Karte fuer Desktop: eine Grafik wie die Leiste im Video, immer dunkel.
 const card = (v: View) => {
-  const W = CARD_W
-  const H = CARD_H
-  const accent = !v.isWarm ? 'var(--off)' : v.isFading ? '#e0a03a' : '#e07a5f'
-  const freeColor = v.free === null ? 'var(--off)' : v.free <= 10 ? '#e05252' : v.free <= 30 ? '#e0a03a' : 'var(--bar)'
+  const accent = !v.isWarm ? '#5a5650' : v.isFading ? '#e0a03a' : '#e07a5f'
+  const freeColor = v.free === null ? '#5a5650' : v.free <= 10 ? '#e05252' : v.free <= 30 ? '#e0a03a' : '#ece6dc'
+  const title = v.isWarm ? 'Cache warm' : 'Cache kalt'
+  const segX = 34 + textWidth(title, true) + 12
   const segs = Array.from(
     { length: SEGMENTS },
-    (_, i) => `<rect x="${130 + i * 12}" y="16" width="8" height="12" rx="2" fill="${i < v.lit ? accent : 'var(--off)'}"/>`,
+    (_, i) => `<rect x="${segX + i * 12}" y="16" width="8" height="12" rx="2" fill="${i < v.lit ? accent : '#4a4743'}"/>`,
   ).join('')
-  const barX = 400
+  const cacheX = segX + SEGMENTS * 12 + 6
+  const divX = Math.round(cacheX + textWidth(v.cacheText) + 16)
+  const kontX = divX + 14
+  const barX = Math.round(kontX + textWidth('Kontingent', true) + 12)
   const barW = 110
   const fill = v.free === null ? 0 : Math.round((v.free / 100) * barW)
+  const freeX = barX + barW + 12
+  const W = Math.round(freeX + textWidth(v.freeText) + 16)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${22 - H / 2} ${W} ${H}" width="${Math.round(W * SCALE)}" height="${Math.round(H * SCALE)}">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${22 - CARD_H / 2} ${W} ${CARD_H}" width="${Math.round(W * SCALE)}" height="${Math.round(CARD_H * SCALE)}">
 <style>
-  svg { --card:#f6f4f1; --line:#e2ded8; --text:#2b2926; --dim:#8a857d; --off:#d9d4cc; --bar:#3d3a35; --track:#e4e0da; }
-  @media (prefers-color-scheme: dark) {
-    svg { --card:#262523; --line:#3a3835; --text:#ecebe8; --dim:#9a968f; --off:#4a4743; --bar:#ece6dc; --track:#45423e; }
-  }
   text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; dominant-baseline: central; }
 </style>
 <circle cx="20" cy="22" r="4.5" fill="${accent}"/>
-<text x="34" y="22" fill="var(--text)" font-weight="600">${v.isWarm ? 'Cache warm' : 'Cache kalt'}</text>
+<text x="34" y="22" fill="#ecebe8" font-weight="600">${title}</text>
 ${segs}
-<text x="${130 + SEGMENTS * 12 + 8}" y="22" fill="var(--dim)">${esc(v.cacheText)}</text>
-<line x1="296" y1="14" x2="296" y2="30" stroke="var(--line)" stroke-width="1.5"/>
-<text x="310" y="22" fill="var(--text)" font-weight="600">Kontingent</text>
-<rect x="${barX}" y="19" width="${barW}" height="6" rx="3" fill="var(--track)"/>
+<text x="${cacheX}" y="22" fill="#9a968f">${esc(v.cacheText)}</text>
+<line x1="${divX}" y1="14" x2="${divX}" y2="30" stroke="#3a3835" stroke-width="1.5"/>
+<text x="${kontX}" y="22" fill="#ecebe8" font-weight="600">Kontingent</text>
+<rect x="${barX}" y="19" width="${barW}" height="6" rx="3" fill="#45423e"/>
 ${fill > 0 ? `<rect x="${barX}" y="19" width="${fill}" height="6" rx="3" fill="${freeColor}"/>` : ''}
-<text x="${barX + barW + 12}" y="22" fill="var(--dim)">${esc(v.freeText)}</text>
+<text x="${freeX}" y="22" fill="#9a968f">${esc(v.freeText)}</text>
 </svg>`
+  return { svg, width: Math.round(W * SCALE) }
 }
 
 export const register: Register = on => {
@@ -143,7 +148,8 @@ export const register: Register = on => {
 
     if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
-      return <Svg source={card(view)} alt={alt} width={Math.round(CARD_W * SCALE)} height={Math.round(CARD_H * SCALE)} />
+      const { svg, width } = card(view)
+      return <Svg source={svg} alt={alt} width={width} height={Math.round(CARD_H * SCALE)} />
     }
 
     const { Box, Text } = $.ui.resolve(e)
