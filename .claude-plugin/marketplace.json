@@ -1,0 +1,5 @@
+{
+  "name": "kontingent-leiste",
+  "owner": { "name": "chris" },
+  "plugins": [{ "name": "kontingent-leiste", "source": "./" }]
+}
