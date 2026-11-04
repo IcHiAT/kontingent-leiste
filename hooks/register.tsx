@@ -20,11 +20,10 @@ const LABELS: Record<string, string> = { five_hour: '5h', seven_day: '7 Tage', s
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+// Immer mm:ss (volle Stunde = 60:00), damit die Zeit nie breiter wird.
 const countdown = (ms: number) => {
   const s = Math.ceil(ms / 1000)
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`
+  return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
 
 // Restzeit bis zum Zuruecksetzen des Fensters; ohne Zeitpunkt nur sein Name.
@@ -70,7 +69,9 @@ const card = (v: View) => {
     (_, i) => `<rect x="${segX + i * 12}" y="16" width="8" height="12" rx="2" ${i < v.lit ? `fill="${accent}"` : 'class="off"'}/>`,
   ).join('')
   const cacheX = segX + SEGMENTS * 12 + 6
-  const divX = Math.round(cacheX + textWidth(v.cacheText) + 16)
+  // Fester Platz fuer die Restzeit: der Trennstrich bleibt stehen, wie die Ziffern auch laufen.
+  const cacheSlot = Math.max(textWidth('noch 00:00') + 10, textWidth(v.cacheText))
+  const divX = Math.round(cacheX + cacheSlot + 16)
   const kontX = divX + 14
   const barX = Math.round(kontX + textWidth('Kontingent', true) + 12)
   const barW = 110
@@ -80,7 +81,7 @@ const card = (v: View) => {
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${22 - CARD_H / 2} ${W} ${CARD_H}" width="${Math.round(W * SCALE)}" height="${Math.round(CARD_H * SCALE)}">
 <style>
-  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; dominant-baseline: central; }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; dominant-baseline: central; font-variant-numeric: tabular-nums; }
   .head { fill: #ecebe8; } .sub { fill: #9a968f; } .off { fill: #4a4743; } .track { fill: #45423e; } .div { stroke: #3a3835; }
   .none { fill: #5a5650; } .low { fill: #e05252; } .mid { fill: #e0a03a; } .ok { fill: #ece6dc; }
   @media (prefers-color-scheme: light) {
