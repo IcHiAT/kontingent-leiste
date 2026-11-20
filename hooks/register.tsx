@@ -137,7 +137,12 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
 
     const at = await read($, cachedAt)
-    const limit = tightest(await read($, limits))
+    const all = await read($, limits)
+    const limit = tightest(all)
+    // Gesamt = das 7-Tage-Fenster; nur extra zeigen, wenn es nicht schon das knappste ist.
+    const week = all.find(l => l.kind === 'seven_day')
+    const weekText =
+      week && week !== limit ? ` · Gesamt ${clamp(Math.round(100 - week.percentUsed), 0, 100)} % übrig` : ''
     if (at === null && limit === null) return next(e)
 
     const t = Math.max(await read($, now), at ?? 0)
@@ -149,14 +154,19 @@ export const register: Register = on => {
       lit: clamp(Math.ceil((left / CACHE_TTL_MS) * SEGMENTS), 0, SEGMENTS),
       cacheText: left > 0 ? `noch ${countdown(left)}` : at === null ? 'noch keine Antwort' : 'abgelaufen',
       free,
-      freeText: free === null ? '–' : `${free} % übrig${limit ? ` · ${resetText(limit, t)}` : ''}`,
+      freeText: free === null ? '–' : `${free} % übrig${limit ? ` · ${resetText(limit, t)}` : ''}${weekText}`,
     }
     const alt = `${view.isWarm ? 'Cache warm' : 'Cache kalt'}, ${view.cacheText}. Kontingent ${view.freeText}.`
 
     if (e.surface !== 'terminal') {
-      const { Svg } = $.ui.resolve(e)
+      const { Box, Svg } = $.ui.resolve(e)
       const { svg, width } = card(view)
-      return <Svg source={svg} alt={alt} width={width} height={Math.round(CARD_H * SCALE)} />
+      // Karte waagerecht und senkrecht mittig im Band.
+      return (
+        <Box width="100%" justifyContent="center" alignItems="center">
+          <Svg source={svg} alt={alt} width={width} height={Math.round(CARD_H * SCALE)} />
+        </Box>
+      )
     }
 
     const { Box, Text } = $.ui.resolve(e)
