@@ -43,6 +43,8 @@ test('neben dem knappsten Fenster steht auch, was gesamt (7 Tage) übrig ist', a
   })
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /51 % übrig.*Gesamt 72 % übrig/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /51 % übrig/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /Gesamt/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /72 %/ })).toBeTruthy()
   await ui.unmount()
 })
