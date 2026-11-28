@@ -1,6 +1,12 @@
 # kontingent-leiste
 
-Eine Mod für Claude Code: eine schmale Leiste über dem Prompt mit
+Eine Mod für Claude Code: eine schmale Leiste über dem Prompt mit Cache-Restzeit und übrigem Kontingent.
+
+[![Installieren](https://img.shields.io/badge/Installieren-Claude%20Code%20Plugin-e07a5f?style=for-the-badge)](#installieren)
+
+![Die Leiste über dem Prompt: Cache warm mit Countdown, Kontingent und Gesamt mit Balken und Reset-Zeit](bilder/leiste.png)
+
+Die Leiste zeigt
 
 - **Cache warm/kalt**: wie lange der Prompt-Cache der Sitzung noch hält (1 Stunde ab der letzten Antwort), als Countdown und 5 Segmente
 - **Kontingent**: wie viel vom knappsten Nutzungsfenster (5 Stunden / 7 Tage) noch übrig ist, mit Zeit bis zum Reset; bei 90 % Verbrauch kommt ein Hinweis
